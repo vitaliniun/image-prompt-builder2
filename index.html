@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0b0f14"/>
+<title>Image Prompt Builder v1.2</title>
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #11161d; --border: #233046; --ink: #e6edf3; --ink-dim: #8b949e;
+    --accent: #35c48f; --accent-dim: rgba(53, 196, 143, 0.15);
+    --primary: #58a6ff; --primary-dim: rgba(88, 166, 255, 0.15);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); padding-bottom: 120px; }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 16px; }
+  
+  h1 { margin: 0; font-size: 22px; background: linear-gradient(90deg, #fff, #8b949e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-align: center; }
+  .version { text-align: center; color: var(--primary); font-size: 12px; font-weight: bold; margin-bottom: 16px; letter-spacing: 1px; }
+  h3 { margin: 0 0 12px 0; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-dim); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+  
+  /* Buttons */
+  .btn { background: var(--panel); border: 1px solid var(--border); color: var(--ink); padding: 10px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; transition: 0.2s; display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary { background: var(--primary-dim); border-color: var(--primary); color: var(--primary); }
+  .btn.accent { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  
+  .combo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 16px; }
+  
+  /* Options Lists */
+  .option-list { display: flex; flex-direction: column; gap: 8px; }
+  .option-label { display: flex; align-items: flex-start; gap: 10px; padding: 12px; background: #0d1117; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+  .option-label:hover { border-color: var(--ink-dim); }
+  .option-label.active { border-color: var(--primary); background: var(--primary-dim); }
+  
+  .option-label input { margin-top: 3px; accent-color: var(--primary); width: 16px; height: 16px; cursor: pointer; }
+  .option-text { display: flex; flex-direction: column; gap: 4px; }
+  .option-title { font-weight: bold; font-size: 14px; color: var(--ink); }
+  .option-desc { font-size: 12px; color: var(--ink-dim); line-height: 1.4; }
+
+  /* Output Sticky Bar */
+  .output-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(17, 22, 29, 0.95); backdrop-filter: blur(10px); border-top: 1px solid var(--border); padding: 16px; box-shadow: 0 -4px 20px rgba(0,0,0,0.5); z-index: 100; }
+  .output-wrap { max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  .output-text { background: #0d1117; border: 1px dashed var(--border); padding: 12px; border-radius: 8px; font-family: monospace; color: var(--ink); font-size: 13px; word-break: break-all; line-height: 1.5; max-height: 100px; overflow-y: auto; }
+  .output-actions { display: flex; gap: 10px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Image Prompt Builder</h1>
+  <div class="version">v1.2</div>
+
+  <div class="card" style="border-top: 3px solid var(--primary)">
+    <h3>⚡ Combos Rápidos</h3>
+    <div class="combo-grid">
+      <button class="btn" onclick="loadCombo('c1')">Foto Moderna</button>
+      <button class="btn" onclick="loadCombo('c2')">Vetorização</button>
+      <button class="btn" onclick="loadCombo('c3')">Foto Histórica</button>
+      <button class="btn" onclick="loadCombo('c4')">Cartaz / Capa Limpa</button>
+      <button class="btn" onclick="loadCombo('c5')">Cartaz Xerox (Vintage)</button>
+    </div>
+    <button class="btn" style="width: 100%" onclick="resetAll()">🔄 Limpar Seleções</button>
+  </div>
+
+  <div class="card">
+    <h3>1. Prompt Base (Fixo)</h3>
+    <div class="option-label active" style="cursor: default;">
+      <input type="checkbox" checked disabled>
+      <div class="option-text">
+        <span class="option-title">Trava de Integridade</span>
+        <span class="option-desc">Use the uploaded image as absolute reference. Preserve 100% of composition, proportions, identity, and visual content. Do not add, remove, redesign, or reinterpret any elements. Maintain original structure, style, and visual integrity.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="border-top: 3px solid var(--accent)">
+    <h3>2. Intenção (Escolha 1)</h3>
+    <div class="option-list" id="intentList">
+      </div>
+  </div>
+
+  <div class="card" style="border-top: 3px solid #d29922">
+    <h3>3. Estilo (Opcional - Múltiplos)</h3>
+    <div class="option-list" id="styleList">
+      </div>
+  </div>
+</div>
+
+<div class="output-bar">
+  <div class="output-wrap">
+    <div class="output-text" id="finalPrompt">O prompt aparecerá aqui...</div>
+    <div class="output-actions">
+      <button class="btn primary" onclick="copyPrompt()" style="width: 100%; padding: 12px; font-size: 15px;">📋 Copiar Prompt Completo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- DADOS DO KIT DE PROMPTS ---
+const BASE_PROMPT = "Use the uploaded image as absolute reference. Preserve 100% of composition, proportions, identity, and visual content. Do not add, remove, redesign, or reinterpret any elements. Maintain original structure, style, and visual integrity.";
+
+const intents = [
+  { id: 'i1', title: 'Foto — Restauração Moderna', desc: 'Restore with modern photographic quality: improve clarity, natural colors, contrast, and dynamic range. Reduce noise and correct minor blur while preserving realistic skin texture and details.' },
+  { id: 'i2', title: 'Foto — Restauração Arquivística', desc: 'Perform archival restoration: remove age-related damage while preserving original grain, texture, and historical authenticity. Avoid artificial sharpness or modern digital look.' },
+  { id: 'i3', title: 'Arte — Limpeza / Restauração', desc: 'Clean and refine the artwork while preserving original lines, colors, and style. Remove imperfections and improve balance without altering the original design.' },
+  { id: 'i4', title: 'Arte — Polimento Suave', desc: 'Apply subtle digital finishing: fix small imperfections and improve clarity while preserving manual texture and character.' },
+  { id: 'i5', title: 'Vetorização', desc: 'Convert into clean vector-style artwork with precise lines and solid colors. Preserve original design, proportions, and color palette.' },
+  { id: 'i6', title: 'Material Impresso (Jornal / Xerox)', desc: 'Restore while preserving print texture, grain, and imperfections. Improve readability without making it look digitally clean or modernized.' },
+  { id: 'i7', title: 'Xerox — Versão Luxo (Vetorizada)', desc: 'Rebuild as clean vector artwork: remove noise and imperfections, create precise lines and solid tones. Maintain original layout and design.' },
+  { id: 'i8', title: 'Capa de Disco — Restauração "Mint"', desc: 'Restore physical condition: remove scratches, stains, folds, and aging marks. Reconstruct details and colors to original print quality while preserving design and typography.' },
+  { id: 'i9', title: 'Foto + Colorização (Moderna)', desc: 'Apply realistic colorization with natural tones and modern photographic balance. Maintain identity and avoid artificial or exaggerated processing.' },
+  { id: 'i10', title: 'Foto + Colorização (Histórica)', desc: 'Colorize with restrained, historically plausible tones. Preserve archival look with subtle saturation and natural skin tones.' },
+  { id: 'i11', title: 'Foto — Upgrade Cinematográfico', desc: 'Enhance to cinematic high-definition: refine micro-details, depth, and lighting while maintaining realism and identity.' }
+];
+
+const styles = [
+  { id: 's1', title: '3D Pixar / Animação', desc: 'Transform into stylized 3D render with cinematic lighting, depth, and volume. Keep non-photorealistic cartoon look.' },
+  { id: 's2', title: 'Estátua / CGI Realista', desc: 'Transform into high-end 3D sculpted render with realistic materials, lighting, and strong volume definition. Maintain stylized (non-photorealistic) aesthetic.' },
+  { id: 's3', title: 'Game / Capa Heroi', desc: 'Convert into modern 3D game-style render with realistic materials and depth. Preserve composition, pose, and layout exactly.' },
+  { id: 's4', title: 'Game + Ultra Detalhe', desc: 'Enhance materials with micro-details, surface variation, and richer textures. Maintain stylized realism (not photorealistic).' },
+  { id: 's5', title: 'Print / Capa', desc: 'Finish as clean, high-resolution, print-ready artwork with balanced tones and sharp definition.' },
+  { id: 's6', title: 'Underground / Xerox', desc: 'Preserve raw, gritty xerox aesthetic with grain, ink imperfections, and analog texture.' }
+];
+
+// --- LÓGICA DE RENDERIZAÇÃO E ESTADO ---
+let selectedIntent = '';
+let selectedStyles = new Set();
+
+function init() {
+  const intentContainer = document.getElementById('intentList');
+  const styleContainer = document.getElementById('styleList');
+
+  // Renderizar Intenções (Radio)
+  intents.forEach(item => {
+    const label = document.createElement('label');
+    label.className = 'option-label';
+    label.id = `label-${item.id}`;
+    label.innerHTML = `
+      <input type="radio" name="intent" value="${item.id}" onchange="updateIntent('${item.id}')">
+      <div class="option-text">
+        <span class="option-title">${item.title}</span>
+        <span class="option-desc">${item.desc}</span>
+      </div>
+    `;
+    intentContainer.appendChild(label);
+  });
+
+  // Renderizar Estilos (Checkbox)
+  styles.forEach(item => {
+    const label = document.createElement('label');
+    label.className = 'option-label';
+    label.id = `label-${item.id}`;
+    label.innerHTML = `
+      <input type="checkbox" value="${item.id}" onchange="toggleStyle('${item.id}', this.checked)">
+      <div class="option-text">
+        <span class="option-title">${item.title}</span>
+        <span class="option-desc">${item.desc}</span>
+      </div>
+    `;
+    styleContainer.appendChild(label);
+  });
+  
+  updatePrompt();
+}
+
+function updateIntent(id) {
+  selectedIntent = id;
+  document.querySelectorAll('input[name="intent"]').forEach(radio => {
+    const lbl = document.getElementById(`label-${radio.value}`);
+    radio.checked ? lbl.classList.add('active') : lbl.classList.remove('active');
+  });
+  updatePrompt();
+}
+
+function toggleStyle(id, isChecked) {
+  const lbl = document.getElementById(`label-${id}`);
+  if(isChecked) {
+    selectedStyles.add(id);
+    lbl.classList.add('active');
+  } else {
+    selectedStyles.delete(id);
+    lbl.classList.remove('active');
+  }
+  updatePrompt();
+}
+
+function updatePrompt() {
+  let finalParts = [BASE_PROMPT];
+  
+  if (selectedIntent) {
+    const intentObj = intents.find(i => i.id === selectedIntent);
+    if(intentObj) finalParts.push(intentObj.desc);
+  }
+  
+  if (selectedStyles.size > 0) {
+    selectedStyles.forEach(styleId => {
+      const styleObj = styles.find(s => s.id === styleId);
+      if(styleObj) finalParts.push(styleObj.desc);
+    });
+  }
+
+  document.getElementById('finalPrompt').textContent = finalParts.join('\n\n');
+}
+
+// --- CONTROLES DOS COMBOS PRONTOS ---
+function resetAll() {
+  selectedIntent = '';
+  selectedStyles.clear();
+  
+  document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(input => {
+    if(!input.disabled) input.checked = false;
+  });
+  document.querySelectorAll('.option-label').forEach(lbl => {
+    if(lbl.id) lbl.classList.remove('active');
+  });
+  updatePrompt();
+}
+
+function loadCombo(comboId) {
+  resetAll();
+  
+  if(comboId === 'c1') {
+    // Foto Moderna: Base + Restauração Moderna
+    document.querySelector('input[value="i1"]').click();
+  } 
+  else if(comboId === 'c2') {
+    // Vetorização: Base + Vetorização
+    document.querySelector('input[value="i5"]').click();
+  }
+  else if(comboId === 'c3') {
+    // Foto Histórica: Base + Restauração Arquivística
+    document.querySelector('input[value="i2"]').click();
+  }
+  else if(comboId === 'c4') {
+    // Cartaz / Capa Limpa: Base + Capa Mint + Print
+    document.querySelector('input[value="i8"]').click();
+    document.querySelector('input[value="s5"]').click();
+  }
+  else if(comboId === 'c5') {
+    // Cartaz Xerox Vintage: Base + Material Impresso + Underground Xerox
+    document.querySelector('input[value="i6"]').click();
+    document.querySelector('input[value="s6"]').click();
+  }
+  
+  // Rolar suavemente para o resultado
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+function copyPrompt() {
+  const text = document.getElementById('finalPrompt').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.output-actions .btn');
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '✅ Copiado!';
+    btn.classList.add('accent');
+    btn.classList.remove('primary');
+    setTimeout(() => {
+      btn.innerHTML = originalText;
+      btn.classList.add('primary');
+      btn.classList.remove('accent');
+    }, 2000);
+  });
+}
+
+// Inicializar a aplicação
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
